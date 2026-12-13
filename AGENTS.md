@@ -1,8 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, etc.) when working with code in this repository. CLAUDE.md is a symlink to this file.
-
-Ultralytics `xview-docker` (AGPL-3.0) packages a trained YOLOv3 detector into a Docker container for submission to the [xView Detection Challenge](https://challenge.xviewdataset.org/). It is the inference-only companion to [`ultralytics/xview-yolov3`](https://github.com/ultralytics/xview-yolov3): the model code is a trimmed copy of that repo, and the container's only job is to run `run.sh <image.tif> <output_dir>` and write one prediction text file.
+Inference-only Docker container for the 2018 xView Detection Challenge, built from a trimmed copy of [`ultralytics/xview-yolov3`](https://github.com/ultralytics/xview-yolov3).
 
 ## Core Principles (CRITICAL)
 
@@ -31,26 +29,26 @@ After opening a PR:
 ## Commands
 
 ```bash
-pip3 install -U -r requirements.txt                                  # local install
-mkdir checkpoints && cp ../xview-yolov3/weights/best.pt checkpoints/ # detect.py expects checkpoints/best.pt
-bash run.sh ./1047.tif ./tmp                                         # run inference locally on the bundled sample chip
-chmod +x run.sh && sudo docker build -t friendlyhello .              # chmod BEFORE build; the bit is baked into the image
-sudo docker tag friendlyhello ultralytics/xview:v30
+pip3 install -U -r requirements.txt                                  # Python 3.6 on Linux x86_64 only (cp36 torch wheel)
+mkdir checkpoints && cp ../xview-yolov3/weights/best.pt checkpoints/ # detect.py loads checkpoints/best.pt
+bash run.sh ./1047.tif ./tmp                                         # inference on the bundled sample image
+sudo docker build -t friendlyhello . && sudo docker tag friendlyhello ultralytics/xview:v30
 sudo docker run -it --memory=8g --cpus=1 ultralytics/xview:v30 bash -c './run.sh /1047.tif /tmp && cat /tmp/1047.tif.txt'
 ```
 
-- There is no test suite, no `pyproject.toml`, and no Python packaging. CI is limited to `format.yml` (Ultralytics Actions) and `cla.yml` — nothing builds or runs the container on PRs.
-- `checkpoints/` is gitignored and no weights ship in the repo, so `detect.py` cannot run on a fresh clone until a checkpoint is copied in.
+- CI is only `format.yml` (Ultralytics Actions: Ruff, docformatter, Prettier, codespell, lychee) and `cla.yml`; nothing builds the image or runs the code.
+- No weights ship in the repo (`*.pt` and `checkpoints` are gitignored, but the Docker build context still includes `checkpoints/`).
 
-## Architecture
+## Where to look
 
-- `run.sh` — the container entry point the challenge harness calls; it is a single `python3 detect.py -image_folder $1 -output_folder $2` line wrapped in historical setup notes.
-- `detect.py` — loads `checkpoints/best.pt` (and optionally `checkpoints/classifier.pt` under `-secondary_classifier`), tiles the input GeoTIFF, runs the `Darknet` model from `models.py`, and writes `<output_folder>/<image>.txt` predictions plus an annotated JPEG into `<output_folder>_img/`. Flags use a single dash (`-image_folder`, `-cfg`, `-conf_thres`), not `--`.
-- `models.py`, `utils/` — a trimmed copy of the `xview-yolov3` model and helper code, built from the Darknet `cfg/*.cfg` files rather than YAMLs. Fix bugs in `xview-yolov3` first; this copy exists only to keep the container self-contained.
-- `Dockerfile` — pinned to `python:3.6.5-onbuild`, and `requirements.txt` pins the matching cp36 PyTorch 0.4.1 CPU wheel. These pins are what the submitted challenge container was built with; changing either changes the artifact, so treat them as frozen unless the task is explicitly to rebuild.
+- `run.sh`: container entry point called by the challenge harness, `python3 detect.py -image_folder $1 -output_folder $2`.
+- `detect.py`: loads `checkpoints/best.pt` (plus `checkpoints/classifier.pt` with `-secondary_classifier`), runs `Darknet` from `models.py`, writes `<output_folder>/<image>.txt` and an annotated JPEG to `<output_folder>_img/`.
+- `models.py`, `utils/`, `cfg/`: trimmed copy of the `xview-yolov3` model and helpers; fix shared bugs in `xview-yolov3` first.
+- `Dockerfile`: `python:3.6.5-onbuild` (installs `requirements.txt`, copies the repo) and moves `1047.tif` to `/1047.tif`.
 
-## Conventions
+## Pitfalls
 
-- Every Python file and shell script carries the `# Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license` header (after the shebang in scripts) — Ultralytics Actions adds these automatically; don't add or revert them manually.
-- Google-style docstrings; the Actions bot runs Ruff, docformatter, prettier (YAML/JSON/Markdown), and codespell on PRs and its output can differ from a bare local run — expect bot commits on the branch and `git pull --rebase` before pushing again.
-- No version string and no release process: the deliverable is a Docker Hub tag on [`ultralytics/xview`](https://hub.docker.com/r/ultralytics/xview), not a package.
+- `Dockerfile` and the pinned `torch-0.4.1-cp36` wheel in `requirements.txt` reproduce the submitted container; treat them as frozen unless the task is to rebuild it.
+- Flags use a single dash (`-image_folder`, `-conf_thres`); `-plot_flag`/`-secondary_classifier` use `type=bool`, so any non-empty value is truthy.
+- `detect.py` runs on CPU except on macOS, reads `utils/targets_c60.mat` and `./xview.names` relative to the working directory, and `rm -rf`s `-output_folder` and `<output_folder>_img` on start.
+- No version or release process; the deliverable is a Docker Hub tag on `ultralytics/xview`.
