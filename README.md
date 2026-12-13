@@ -11,11 +11,11 @@ Welcome to the Ultralytics xView Docker submission repository! This codebase is 
 
 # Project Overview 📄
 
-This repository, hosted at [https://github.com/ultralytics/xview-docker](https://github.com/ultralytics/xview-docker), provides the necessary tools to dockerize and deploy [machine learning](https://www.ultralytics.com/glossary/machine-learning-ml) models specifically for the [xView detection challenge](https://challenge.xviewdataset.org/) 🔍. It is intended to be used alongside the trained models available in our [xView YOLOv3 repository](https://github.com/ultralytics/xview-yolov3).
+This repository, hosted at [https://github.com/ultralytics/xview-docker](https://github.com/ultralytics/xview-docker), provides the necessary tools to dockerize and deploy [machine learning](https://www.ultralytics.com/glossary/machine-learning-ml) models specifically for the [xView detection challenge](https://challenge.xviewdataset.org/) 🔍. It is intended to be used alongside models trained with our [xView YOLOv3 repository](https://github.com/ultralytics/xview-yolov3).
 
 # Prerequisites 🔖
 
-Before you begin, ensure you have [Docker](https://www.docker.com/) and [Python](https://www.python.org/) 3.6 or newer installed. You'll also need several Python packages. Install them using pip:
+Before you begin, ensure you have [Docker](https://www.docker.com/) and [Python](https://www.python.org/) 3.6 installed (`requirements.txt` pins a PyTorch 0.4.1 CPU wheel built only for Python 3.6 on Linux x86_64). You'll also need several Python packages. Install them using pip:
 
 ```bash
 pip3 install -U -r requirements.txt
